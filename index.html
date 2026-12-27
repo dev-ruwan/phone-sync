@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#070b14">
 <title>Phone Sync</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='2' y='7' width='17' height='13' rx='2' fill='%23070b14'/><rect x='17' y='10' width='12' height='19' rx='3' fill='%231463ff'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7.5' fill='%231463ff'/><g fill='%23fff'><rect x='4' y='7' width='20' height='14' rx='2'/><path d='M11 20h4v4h-4z'/><rect x='8' y='23' width='10' height='2' rx='1'/></g><rect x='16' y='10' width='13' height='19' rx='3.5' fill='%231463ff'/><rect x='18' y='12' width='9' height='15' rx='2' fill='%23070b14'/><rect x='20.8' y='23.6' width='3.4' height='1.2' rx='.6' fill='%23fff'/></svg>">
 <style>
 /* Material theme in black, white and blue. Compact: 13px text, 30px controls, 32px rows. */
 :root{
@@ -87,10 +87,11 @@ main{overflow:auto;overflow-anchor:none;min-height:0;background:linear-gradient(
 .pc{color:var(--pc)} .ph{color:var(--phone)}
 .pair .tools{display:flex;align-items:center;gap:6px;font-size:12px}
 .opts{background:var(--panel);border-radius:16px;box-shadow:var(--lift);overflow:hidden}
-.opt{display:flex;gap:14px;align-items:center;padding:14px 16px} .opt+.opt{border-top:1px solid var(--line)} label.opt{cursor:pointer} label.opt:hover{background:var(--hover)}
-.opt .say{flex:1;min-width:0} .opt strong{display:block;font-size:14.5px;font-weight:650}
-.opt input{appearance:none;position:relative;width:42px;height:24px;border-radius:12px;background:#aab4c6;cursor:pointer;transition:background .14s} .opt input::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:var(--lift);transition:transform .14s}
-.opt input:checked{background:var(--act)} .opt input:checked::after{transform:translateX(18px)}
+.opt{display:flex;gap:9px;align-items:flex-start} .opt input{margin-top:2px} .opt .dim{font-size:12px}
+.opts .opt{display:flex;gap:14px;align-items:center;padding:14px 16px} .opts .opt+.opt{border-top:1px solid var(--line)} .opts label.opt{cursor:pointer} .opts label.opt:hover{background:var(--hover)}
+.opts .opt .dim{font-size:13px} .opts .opt .say{flex:1;min-width:0} .opts .opt strong{display:block;font-size:14.5px;font-weight:650}
+.opts .opt input{appearance:none;margin:0;position:relative;width:42px;height:24px;border-radius:12px;background:#aab4c6;cursor:pointer;transition:background .14s} .opts .opt input::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:var(--lift);transition:transform .14s}
+.opts .opt input:checked{background:var(--act)} .opts .opt input:checked::after{transform:translateX(18px)}
 
 .note{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:9px 14px;margin-bottom:10px;overflow-wrap:anywhere}
 .note.bad{border-color:#f2b8b5;background:#fdeeed}
@@ -403,15 +404,16 @@ function drawFolders(busy) {
     add.dataset.k = "addPc";
     const others = S.pair_count - S.pairs.length;
     return [...errorNote(), el("div", {className: "lower"},
-      el("div", {}, el("div", {className: "head"}, el("h2", {textContent: "Folder pairs"}), el("button", {textContent: "Add pair", disabled: busy || !S.ready, title: S.ready ? "" : "Connect the phone first", onclick: openAdd})),
+      el("div", {}, el("div", {className: "head"}, el("h2", {textContent: "Folder pairs"}), el("button", {textContent: "Add pair", disabled: busy || !S.ready, title: S.ready ? "" : "Connect the phone first", onclick: () => openAdd()})),
         el("p", {className: "why", textContent: "These sync with the phone and appear in the Gallery. Scans can cover their PC side."}),
         ...(S.pairs.length ? S.pairs.map(q => pairRow(q, busy)) : [p(S.ready ? "None yet. Press Add pair to choose a PC folder and a phone folder." : "None yet. Connect the phone, then pair a PC folder with a phone folder.")]),
         others > 0 ? el("p", {className: "why", style: "margin:6px 0 0", textContent: `${others} more ${others === 1 ? "pair belongs" : "pairs belong"} to another phone.`}) : null),
       el("div", {}, el("div", {className: "head"}, el("h2", {textContent: "PC folders without a phone pair"}), add),
-        el("p", {className: "why", textContent: "Used only by the duplicate and similar scans. They are never copied to the phone. Subfolders are included."}),
+        el("p", {className: "why", textContent: "Used only by the duplicate and similar scans. They aren't copied to the phone. To sync one, connect the phone and press Pair."}),
         ...(S.pc_folders.length ? S.pc_folders.map(f => el("div", {className: "pair solo"}, el("div", {className: "own", textContent: f.path.slice(f.path.lastIndexOf("\\") + 1)}),
           el("div", {className: "path"}, el("b", {className: "pc", textContent: "PC"}), el("span", {textContent: f.path}), f.found ? null : el("span", {className: "bad", textContent: "Not found. Is its drive connected?"})),
-          el("div", {className: "tools"}, el("button", {className: "plain", textContent: "Open", ariaLabel: `Open ${f.path}`, disabled: !f.found, onclick: () => act("open", {path: f.path})}),
+          el("div", {className: "tools"}, el("button", {className: "plain", textContent: "Pair", ariaLabel: `Pair ${f.path} with the phone`, title: S.ready ? "Choose a phone folder to sync it with" : "Connect the phone first", disabled: !f.found || busy || !S.ready, onclick: () => openAdd(f.path)}),
+            el("button", {className: "plain", textContent: "Open", ariaLabel: `Open ${f.path}`, disabled: !f.found, onclick: () => act("open", {path: f.path})}),
             el("button", {className: "plain", textContent: "Remove", ariaLabel: `Remove ${f.path} from the list`, disabled: scanning || down, onclick: () => ask(`Remove “${f.path.slice(f.path.lastIndexOf("\\") + 1)}” from the list?`,
               [el("p", {textContent: "Scans will no longer cover it. No files are deleted."})], "Remove folder", false, () => act("folder/remove", {path: f.path}))}))))
           : [p("None yet. Add a folder to check it for duplicate and similar files.")])))];
@@ -452,7 +454,7 @@ function drawMain(dev) {
       el("ol", {}, ...["Open Settings, then About phone.", "Tap Build number seven times. On Xiaomi and Redmi phones, tap MIUI version or OS version instead.",
         "Go back to Settings and search for “USB debugging”. Turn it on.", "Connect the cable, unlock the phone and tap Allow."].map(t => el("li", {textContent: t})))));
     else if (!S.pairs.length) out.push(empty("Choose what to sync", p("Pair a folder on this PC with a folder on your phone, such as DCIM/Camera. Nothing is copied until you press Sync."),
-      el("button", {className: "main", textContent: "Add pair", onclick: openAdd})));
+      el("button", {className: "main", textContent: "Add pair", onclick: () => openAdd()})));
     else if (S.job?.type === "scan") out.push(empty("Checking for differences", p("Comparing the phone and the PC.")));
     else if (plan) {
       const items = inFlow(page);
@@ -857,6 +859,7 @@ async function setPc(path) {
   setPath("pcPath", pcPath = path); picked.clear(); kids = []; $("addErr").textContent = "";
   if (path) try { kids = (await api("pc-children", {path})).folders; } catch (e) { $("addErr").textContent = e.message; }
   $("kids").hidden = !kids.length;
+  if (kids.some(k => k.paired)) $("byChild").checked = true;  // the parent itself can't be paired as well
   drawKids();
 }
 $("byChild").onchange = drawKids;
@@ -876,13 +879,14 @@ async function browse(path) {
     $("browse").replaceChildren(...list); $("browse").scrollTop = 0;
   } catch (e) { $("addErr").textContent = e.message; }
 }
-function openAdd() { $("byChild").checked = false; phPath = ""; setPc(""); $("mediaOnly").checked = true; $("browse").replaceChildren(); $("addDlg").showModal(); browse(""); }
+// With a path, the PC side is already chosen: a PC-only folder being paired.
+function openAdd(path = "") { $("byChild").checked = false; phPath = ""; setPc(path); $("mediaOnly").checked = true; $("browse").replaceChildren(); $("addDlg").showModal(); browse(""); }
 $("phUp").onclick = () => browse(["/sdcard"].includes(phPath) || phPath.split("/").length <= 3 && phPath.startsWith("/storage") ? "" : phPath.slice(0, phPath.lastIndexOf("/")));
 function newRow(open) {
   $("newRow").hidden = !open; $("phNew").ariaExpanded = String(open); $("addErr").textContent = "";
   if (!open) return;
-  $("newName").value = ""; $("newName").placeholder = `Name, in ${phPath ? phPath.slice(phPath.lastIndexOf("/") + 1).replace(/^sdcard$/, "Phone storage") : "Phone storage"}`;
-  $("newName").focus();
+  $("newName").value = pcPath && !childMode() ? pcPath.slice(pcPath.lastIndexOf("\\") + 1) : ""; $("newName").placeholder = `Name, in ${phPath ? phPath.slice(phPath.lastIndexOf("/") + 1).replace(/^sdcard$/, "Phone storage") : "Phone storage"}`;
+  $("newName").focus(); $("newName").select();
 }
 $("phNew").onclick = () => newRow($("newRow").hidden);
 $("newNo").onclick = () => { newRow(false); $("phNew").focus(); };

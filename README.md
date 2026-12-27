@@ -12,7 +12,8 @@ run `python app.py`, or build the exe first (see [Changing the code](#changing-t
 - **Duplicate photos** and **Duplicate videos** find identical files on this PC and move the extra
   copies to the Recycle Bin.
 - **Folders** holds the folder pairs, and PC-only folders that are never copied to the phone but can
-  be scanned for duplicate and similar files.
+  be scanned for duplicate and similar files. Press **Pair** on one to
+  start syncing it with the phone.
 - **Settings** has Start with Windows, automatic copying and Quit.
 
 ## First time
