@@ -50,6 +50,8 @@ run `python app.py`, or build the exe first (see [Changing the code](#changing-t
   recompressed versions are different files and are not listed.
 - `.ts` videos are not scanned, because that ending is also used for program code.
 - Extra copies in the same folder are selected for you. For copies in different folders you choose.
+- **Folders to clear** is a list you can fill in. Copies in those folders are selected to remove on
+  both duplicate pages. On the similar pages, press **Select their copies** to use the list.
 - One copy is always kept, and each file is compared again just before it is removed.
 - A file that the drive's Recycle Bin can't hold is left alone, never deleted permanently.
 - If a removed copy was synced, the next check lists it under "Deleted from the PC" and asks what

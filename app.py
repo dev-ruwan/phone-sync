@@ -116,7 +116,7 @@ class App:
         os.makedirs(DATA, exist_ok=True)
         self.lock = threading.RLock()
         # pc_folders are not paired with a phone. Scans cover them, except those listed in scan_skip for that scan.
-        self.config = {"pairs": [], "auto_sync": False, "phones": {}, "pc_folders": [], "scan_skip": {}, "similar_level": "same",
+        self.config = {"pairs": [], "auto_sync": False, "phones": {}, "pc_folders": [], "scan_skip": {}, "clean_folders": [], "similar_level": "same",
                        **dict.fromkeys(DUP_CONFIG.values(), True), **read_json("config.json", {})}
         for old in ("dup_folders", "dup_video_folders", "similar_folders", "similar_video_folders"):  # once kept per scan
             for path in self.config.pop(old, []):
@@ -160,6 +160,7 @@ class App:
                     "dup_pairs": self.config[DUP_CONFIG[kind]], "skip": self.config["scan_skip"].get(kind, []),
                 } for kind, dup in self.dups.items()},
                 "pair_count": len(self.config["pairs"]),
+                "clean_folders": self.config["clean_folders"],
                 "pc_folders": [{"path": f, "found": f not in self.missing} for f in self.config["pc_folders"]],
             }
 
@@ -479,6 +480,24 @@ class App:
             for skip in self.config["scan_skip"].values():
                 if path in skip:
                     skip.remove(path)
+            self.save()
+
+    def set_clean_folders(self, folders):
+        """Save the folders whose duplicate copies the page selects to remove. Nothing is removed here."""
+        old, new = self.config["clean_folders"], []
+        for text in folders:
+            text = str(text).strip().strip('"').strip()
+            if not text:
+                continue
+            path = os.path.normpath(text)
+            if not os.path.isabs(path):
+                raise UserError(f"“{text}” is not a full folder path, such as D:\\Backup\\Photos.")
+            if path not in old and not os.path.isdir(path):  # a listed drive may just be disconnected
+                raise UserError(f"“{text}” was not found on this PC.")
+            if not any(inside(path, f) for f in new):
+                new = [f for f in new if not inside(f, path)] + [path]
+        with self.lock:
+            self.config["clean_folders"] = new
             self.save()
 
     def dup_setup(self, kind, pairs=None, folder=None, on=True, level=None):
@@ -816,6 +835,8 @@ class Handler(BaseHTTPRequestHandler):
                 app.pc_folder_add(d["path"])
             case "/api/folder/remove":
                 app.pc_folder_remove(d["path"])
+            case "/api/clean-folders":
+                app.set_clean_folders(d["folders"])
             case "/api/dup/setup":
                 app.dup_setup(**d)
             case "/api/dup/scan":

@@ -144,6 +144,9 @@ progress::-webkit-progress-bar{background:var(--act-soft)} progress::-webkit-pro
 
 /* The file the keyboard is on */
 [data-file]{outline:0} .copy:focus,.copy:focus-within{background:var(--act-soft);box-shadow:inset 3px 0 0 var(--act)} .pic:focus,.pic:focus-within{box-shadow:0 0 0 3px var(--act);border-color:transparent}
+.where.from{min-height:0;padding:9px 16px} .where.from .in{background:#fdeceb;color:var(--bad);font-weight:600} .where.from b{font-weight:600}
+#fromText{display:block;width:100%;height:150px;resize:vertical;font:12.5px/1.6 inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;white-space:pre;overflow:auto}
+#fromDlg{width:min(640px,92vw)} #fromDlg p{margin-bottom:10px} #fromDlg .pick{margin-top:8px} #fromPick{flex:1;min-width:0;height:30px}
 .keys{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 8px;font-size:12px;color:var(--dim)} kbd{display:inline-block;min-width:20px;padding:0 6px;margin-right:4px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--panel);color:var(--ink);font:600 11px/17px inherit;font-family:inherit;text-align:center}
 #toast{position:fixed;left:50%;bottom:68px;transform:translateX(-50%);padding:9px 16px;border-radius:12px;background:var(--act);color:#fff;font-weight:600;box-shadow:var(--lift2);z-index:5}
 .look{background:var(--panel);border-radius:14px;box-shadow:var(--lift);margin-bottom:12px;overflow:hidden} .look .sz{padding:7px 14px;font-size:12.5px;font-weight:600;color:var(--ink)}
@@ -222,6 +225,14 @@ dialog h2{font-size:18px;letter-spacing:-.01em;margin-bottom:10px;color:var(--in
   <label class="opt"><input type="checkbox" id="mediaOnly" checked><span>Photos, videos and audio only<br><span class="dim">Clear this to sync every type of file.</span></span></label>
   <p id="addErr" class="bad" role="alert"></p>
   <div class="end"><button data-close>Cancel</button><button class="main" id="addOk">Add pair</button></div>
+</dialog>
+<dialog id="fromDlg" aria-labelledby="fromT">
+  <h2 id="fromT">Folders to clear</h2>
+  <p class="dim">Duplicate copies in these folders and their subfolders are selected to remove. One copy of every file is always kept, and nothing is removed until you confirm.</p>
+  <label class="field"><span>One folder on each line</span><textarea id="fromText" spellcheck="false" wrap="off" placeholder="D:\Backup\Old photos"></textarea></label>
+  <div class="pick"><button id="fromAdd">Choose folder</button><select id="fromPick" aria-label="Add a folder from the scan results"></select></div>
+  <p id="fromErr" class="bad" role="alert" style="margin:8px 0 0"></p>
+  <div class="end"><button data-close>Cancel</button><button class="main" id="fromOk">Save list</button></div>
 </dialog>
 <dialog id="askDlg" aria-labelledby="askT"><h2 id="askT"></h2><div id="askBody"></div><div class="end"><button data-close>Cancel</button><button id="askOk"></button></div></dialog>
 <dialog id="logDlg" aria-labelledby="logT"><h2 id="logT">History</h2><div id="logs"></div><div class="end"><button data-close>Close</button></div></dialog>
@@ -666,11 +677,11 @@ const PAGES = {
   ...Object.fromEntries(Object.entries(DUPS).map(([k, d]) => [k, [d.title, d.intro, d.kind]])),
 };
 const dupKind = () => DUPS[page]?.kind || dupNow;
-let dupNow = "photos", dupes = null, gone = new Set(), dupShow = "all", dupKeep = "best", dupMax = 60, dupLoading = "";
+let dupNow = "photos", dupes = null, gone = new Set(), dupShow = "all", dupKeep = "best", dupMax = 60, dupLoading = "", dupFrom = [];
 function useDup(kind) {
   if (kind === dupNow) return;
-  dupSaved[dupNow] = [dupes, gone, dupShow, dupKeep, dupMax];
-  [dupes, gone, dupShow, dupKeep, dupMax] = dupSaved[kind] || [null, new Set(), "all", "best", 60];
+  dupSaved[dupNow] = [dupes, gone, dupShow, dupKeep, dupMax, dupFrom];
+  [dupes, gone, dupShow, dupKeep, dupMax, dupFrom] = dupSaved[kind] || [null, new Set(), "all", "best", 60, []];
   dupNow = kind; cur = null; curAt = 0;
 }
 const COPYNAME = /(\(\d+\)|[-_ ]copy|copy of .*|~\d+)(?=\.\w+$)|^copy of /i;
@@ -683,6 +694,61 @@ function bestCopy(files, rule = "best") {
   if (isLike(dupNow) && !["old", "new"].includes(rule)) return [...files].sort((a, b) => b.w * b.h - a.w * a.h || b.size - a.size || a.mtime - b.mtime || a.id - b.id)[0];
   const old = (a, b) => a.mtime - b.mtime, path = (a, b) => (a.dir + a.name).length - (b.dir + b.name).length;
   return [...files].sort((a, b) => (rule === "best" ? COPYNAME.test(a.name) - COPYNAME.test(b.name) || old(a, b) : rule === "new" ? old(b, a) : old(a, b)) || path(a, b) || a.id - b.id)[0];
+}
+// ---- folders to clear: copies in them are the ones to remove ----
+const within = (dir, folder) => (dir + "\\").toLowerCase().startsWith(folder.toLowerCase().replace(/\\+$/, "") + "\\");
+const listed = (f, folders = S.clean_folders) => folders.some(x => within(f.dir, x));
+function tickListed(groups, folders = S.clean_folders) {
+  for (const g of groups) {
+    const here = g.files.filter(f => listed(f, folders));
+    if (!here.length) continue;
+    for (const f of here) gone.add(f.id);
+    if (g.files.some(f => !gone.has(f.id))) continue;
+    // Every copy is selected: keep one, outside the listed folders if possible.
+    const out = g.files.filter(f => !listed(f));
+    gone.delete(bestCopy(out.length ? out : g.files).id);
+  }
+}
+// Exact copies follow the list by themselves. Similar files differ, so there the user presses a button.
+function followList() {
+  const now = S.clean_folders, was = dupFrom;
+  if (isLike(dupNow) || JSON.stringify(now) === JSON.stringify(was)) return;
+  dupFrom = now;
+  for (const g of dupes.groups) for (const f of g.files) if (listed(f, was) && !listed(f, now)) gone.delete(f.id);
+  tickListed(dupes.groups, now.filter(x => !was.includes(x)));
+}
+function openFrom() {
+  $("fromText").value = S.clean_folders.join("\n") + (S.clean_folders.length ? "\n" : ""); $("fromErr").textContent = "";
+  const n = new Map();
+  for (const g of dupes?.groups || []) for (const f of g.files) n.set(f.dir, (n.get(f.dir) || 0) + 1);
+  $("fromPick").hidden = !n.size;
+  $("fromPick").replaceChildren(el("option", {value: "", textContent: "Add a folder from the results"}), ...[...n].sort((a, b) => a[0].localeCompare(b[0])).map(([d, c]) => el("option", {value: d, textContent: `${d} (${c.toLocaleString()})`})));
+  $("fromDlg").showModal(); $("fromText").focus();
+}
+function addFrom(path) {
+  const t = $("fromText"), lines = t.value.split("\n").map(x => x.trim()).filter(Boolean);
+  if (!lines.some(x => x.toLowerCase() === path.toLowerCase())) lines.push(path);
+  t.value = lines.join("\n") + "\n"; t.scrollTop = t.scrollHeight; $("fromErr").textContent = "";
+}
+$("fromPick").onchange = e => { if (e.target.value) addFrom(e.target.value); e.target.value = ""; };
+$("fromAdd").onclick = async e => {
+  e.target.disabled = true;
+  try { const r = await api("pc-folder", {}); if (r.path) addFrom(r.path); } catch (x) { $("fromErr").textContent = x.message; }
+  e.target.disabled = false;
+};
+$("fromOk").onclick = async () => {
+  $("fromOk").disabled = true; $("fromErr").textContent = "";
+  try { await api("clean-folders", {folders: $("fromText").value.split("\n")}); $("fromDlg").close(); await refresh(); }
+  catch (e) { $("fromErr").textContent = e.message; }
+  $("fromOk").disabled = false;
+};
+function fromCard(ready, busy) {
+  const list = S.clean_folders, all = ready ? dupes.groups.flatMap(g => g.files) : [], some = ready && all.some(f => listed(f));
+  const edit = el("button", {textContent: list.length ? "Edit list" : "Add folders", disabled: busy, onclick: openFrom}); edit.dataset.k = "fromEdit";
+  const pick = el("button", {textContent: "Select their copies", hidden: !some, disabled: busy, onclick: () => { tickListed(shownDupes()); draw(); }}); pick.dataset.k = "fromTick";
+  return el("div", {className: "where from"}, el("b", {textContent: "Folders to clear"}),
+    ...(list.length ? list.map(x => el("span", {className: "in", textContent: x + (ready ? ` (${all.filter(f => within(f.dir, x)).length.toLocaleString()})` : "")}))
+      : [el("span", {className: "dim", textContent: "List folders here to select the copies in them."})]), el("span", {className: "sp"}), pick, edit);
 }
 function tickSameFolder() {
   gone.clear();
@@ -701,7 +767,7 @@ async function loadDupes() {
     if (kind !== dupNow) return;  // the other page was opened meanwhile
     if (r.id) {
       dupes = r;
-      if (was?.id !== r.id) { dupMax = 60; dupShow = "all"; dupKeep = "best"; tickSameFolder(); }
+      if (was?.id !== r.id) { dupMax = 60; dupShow = "all"; dupKeep = "best"; dupFrom = []; tickSameFolder(); }
       else { const left = new Set(r.groups.flatMap(g => g.files.map(f => f.id))); gone = new Set([...gone].filter(i => left.has(i))); }
       if (dupKeep.startsWith("in:") && !r.groups.some(g => g.files.some(f => "in:" + f.dir === dupKeep))) dupKeep = "best";
     }
@@ -711,7 +777,7 @@ async function loadDupes() {
 }
 function tickExtras() {
   for (const g of shownDupes()) {
-    const inside = dupKeep.startsWith("in:") ? g.files.filter(f => "in:" + f.dir === dupKeep) : g.files;
+    const inside = dupKeep.startsWith("in:") ? g.files.filter(f => "in:" + f.dir === dupKeep) : !isLike(dupNow) && g.files.some(f => !listed(f)) ? g.files.filter(f => !listed(f)) : g.files;
     if (!inside.length) continue;
     const keep = bestCopy(inside, dupKeep);
     for (const f of g.files) f === keep ? gone.delete(f.id) : gone.add(f.id);
@@ -722,8 +788,9 @@ function drawDupes(busy) {
   const d = S.dup, scanning = d?.status === "scan", kind = dupNow, like = isLike(kind), one = thing(kind), info = DUPS[page];
   if (d?.status === "done" && (dupes?.id !== d.id || dupes?.rev !== d.rev)) loadDupes();
   const ready = d?.status === "done" && dupes?.id === d.id && dupes?.rev === d.rev;
+  if (ready) followList();
   // While scanning, only the counts change; update them without redrawing the controls.
-  paint([notice, S.error, down, busy, d?.status, d?.error, d?.last, ready && [dupes.id, dupes.rev], S.dup_pairs, S.skip, S.pc_folders, S.similar_level, S.pair_count, [...gone], dupShow, dupKeep, dupMax], () => {
+  paint([notice, S.error, down, busy, d?.status, d?.error, d?.last, ready && [dupes.id, dupes.rev], S.dup_pairs, S.skip, S.pc_folders, S.clean_folders, S.similar_level, S.pair_count, [...gone], dupShow, dupKeep, dupMax], () => {
     if (down) return [empty("Phone Sync has closed", p("Start it again, then close this window."))];
     const out = notice || S.error ? [el("div", {className: "note bad", role: "alert", textContent: notice || S.error})] : [], off = scanning || busy;
     const box = el("input", {type: "checkbox", checked: S.dup_pairs && S.pair_count > 0, disabled: off || !S.pair_count, onchange: e => act("dup/setup", {kind, pairs: e.target.checked})});
@@ -737,6 +804,7 @@ function drawDupes(busy) {
       el("button", {textContent: "Add folder", disabled: off, onclick: addPcFolder}), kind === "similar" ? levelPick(off) : null, el("span", {className: "sp"}),
       scanning ? el("button", {textContent: "Stop scan", onclick: () => act("dup/stop")})
         : el("button", {className: d?.status === "done" && (kind !== "similar" || d.level === S.similar_level) ? "" : "main", textContent: d?.status === "done" ? "Scan again" : like ? `Scan for ${info.title.toLowerCase()}` : "Scan for duplicates", disabled: busy || !(S.dup_pairs && S.pair_count || S.pc_folders.some(f => !S.skip.includes(f.path))), onclick: () => act("dup/scan", {kind})})));
+    if (!scanning) out.push(fromCard(ready, busy));
     if (scanning) return [...out, empty(`Scanning your ${one}s`, el("p", {className: "dim num", id: "dupProg"}), el("progress", {id: "dupBar", ariaLabel: "Scan progress"}))];
     if (d?.status === "failed") return [...out, el("div", {className: "note bad", textContent: `The scan didn't finish. ${d.error}`})];
     if (!d) return [...out, empty(info.title, p(info.about))];
