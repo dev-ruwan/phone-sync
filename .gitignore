@@ -1,0 +1,12 @@
+# Personal settings, sync records, history and photo samples. Never publish.
+data/
+
+# Built by build.ps1
+*.exe
+build/
+dist/
+*.spec
+
+__pycache__/
+*.pyc
+platform-tools/
