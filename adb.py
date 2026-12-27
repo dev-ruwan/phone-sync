@@ -33,7 +33,7 @@ class Cancelled(Exception):
 def find_adb():
     for path in (
         os.path.join(HOME, "platform-tools", "adb.exe"),
-        shutil.which("adb"),
+        shutil.which("adb.exe"),  # plain "adb" can match adb.py in this folder
         os.path.join(os.environ.get("LOCALAPPDATA", ""), "Android", "Sdk", "platform-tools", "adb.exe"),
     ):
         if path and os.path.isfile(path):
@@ -45,8 +45,11 @@ def start_server():
     exe = find_adb()
     if not exe:
         raise AdbError("ADB was not found. Put Google's platform-tools folder next to Phone Sync.")
-    subprocess.run([exe, "start-server"], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+    try:
+        subprocess.run([exe, "start-server"], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise AdbError(f"ADB could not be started from {exe}.") from e
 
 
 def _read(sock, n):

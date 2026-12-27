@@ -124,7 +124,8 @@ class App:
                     self.config["pc_folders"].append(path)
         self.history = read_json("history.json", [])
         self.store = engine.Store(os.path.join(DATA, "sync.db"))
-        self.devices, self.serial, self.space = [], None, None
+        # The last phone is assumed until one connects, so its folder pairs show even if ADB has a problem.
+        self.devices, self.serial, self.space = [], next(iter(self.config["phones"]), None), None
         self.adb_error = None
         self.plan = None
         self.job = None
