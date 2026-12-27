@@ -36,11 +36,13 @@ STARTUP = os.environ.get("PHONESYNC_STARTUP") or os.path.join(
 SHORTCUT = os.path.join(STARTUP, "Phone Sync.lnk")
 
 
-# Duplicate photos, duplicate videos and similar photos are separate features, each with its own folders and results.
+# Duplicate and similar photos and videos are four separate features, each with its own folders and results.
 DUP_CONFIG = {"photos": ("dup_pairs", "dup_folders"), "videos": ("dup_video_pairs", "dup_video_folders"),
-              "similar": ("similar_pairs", "similar_folders")}
+              "similar": ("similar_pairs", "similar_folders"),
+              "similar_videos": ("similar_video_pairs", "similar_video_folders")}
 
-DUP_NAMES = {"photos": "Duplicate photos", "videos": "Duplicate videos", "similar": "Similar photos"}
+DUP_NAMES = {"photos": "Duplicate photos", "videos": "Duplicate videos", "similar": "Similar photos",
+             "similar_videos": "Similar videos"}
 
 
 class UserError(Exception):
@@ -112,7 +114,8 @@ class App:
         self.lock = threading.RLock()
         self.config = {"pairs": [], "auto_sync": False, "phones": {}, "dup_pairs": True, "dup_folders": [],
                        "dup_video_pairs": True, "dup_video_folders": [],
-                       "similar_pairs": True, "similar_folders": [], "similar_level": "same", **read_json("config.json", {})}
+                       "similar_pairs": True, "similar_folders": [], "similar_level": "same",
+                       "similar_video_pairs": True, "similar_video_folders": [], **read_json("config.json", {})}
         self.history = read_json("history.json", [])
         self.store = engine.Store(os.path.join(DATA, "sync.db"))
         self.devices, self.serial, self.space = [], None, None
@@ -474,14 +477,14 @@ class App:
                 raise UserError("Choose at least one folder to scan.")
             self.dup_cancel = threading.Event()
             dup = self.dups[kind] = {"id": uuid.uuid4().hex, "kind": kind, "rev": 0, "status": "scan", "count": 0,
-                                     "total": 0, "done": 0, "bytes": 0, "total_bytes": 0, "matching": False}
+                                     "total": 0, "done": 0, "bytes": 0, "total_bytes": 0, "matching": False, "stage": 1}
             if kind == "similar":
                 dup["level"] = self.config["similar_level"]
             threading.Thread(target=self.dup_run, args=(dup, roots, self.dup_cancel), daemon=True).start()
 
     def dup_run(self, dup, roots, cancel):
         try:
-            if dup["kind"] == "similar":
+            if dup["kind"].startswith("similar"):
                 return self.similar_run(dup, roots, cancel)
             found, skipped = dupes.find(dup["kind"], roots, dup, cancel)
             paths, groups = [], []
@@ -502,14 +505,17 @@ class App:
                 dup.update(status="failed", error=str(e) or type(e).__name__)
 
     def similar_run(self, dup, roots, cancel):
-        found, skipped, exact = similar.find(roots, dup["level"], os.path.join(DATA, "looks.db"), dup, cancel)
+        if dup["kind"] == "similar":
+            found, skipped, exact = similar.find(roots, dup["level"], os.path.join(DATA, "looks.db"), dup, cancel)
+        else:
+            found, skipped, exact = similar.find_videos(roots, os.path.join(DATA, "clips.db"), dup, cancel)
         paths, groups, scanned = [], [], {}
         for g in found:
             files = []
             for f in g["files"]:
                 path = f["path"]
                 files.append({"id": len(paths), "dir": os.path.dirname(path), "name": os.path.basename(path),
-                              "mtime": f["mtime"] // 10**9, "size": f["size"], "w": f["w"], "h": f["h"]})
+                              "mtime": f["mtime"] // 10**9, "size": f["size"], "w": f["w"], "h": f["h"], "seconds": f.get("seconds")})
                 scanned[path] = (f["size"], f["mtime"])
                 paths.append(path)
             groups.append({"files": files})
@@ -563,7 +569,7 @@ class App:
 
     def dup_remove(self, job, dup, work):
         removed, problems = dupes.clean(
-            work, job, self.cancel, dupes.same_as_scanned(dup["scanned"]) if dup["kind"] == "similar" else dupes.identical)
+            work, job, self.cancel, dupes.same_as_scanned(dup["scanned"]) if dup["kind"].startswith("similar") else dupes.identical)
         gone = set(removed)
         with self.lock:
             for g in dup["groups"]:

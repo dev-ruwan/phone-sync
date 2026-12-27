@@ -51,7 +51,7 @@ body>header select{color:var(--ink)}
 main{overflow:auto;overflow-anchor:none;padding:14px 16px 20px;min-height:0}
 main>*{max-width:1160px;margin-inline:auto}
 
-.home{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.home{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px} .home .go{grid-column:span 4} .home .go:nth-child(n+4){grid-column:span 3} .home .go:nth-child(n+4) .art{width:76px} .home .go:nth-child(n+4) .art svg{width:70px}
 .go{display:flex;align-items:stretch;text-align:left;white-space:normal;padding:0;border:0;border-radius:12px;overflow:hidden;box-shadow:var(--lift);min-height:84px;font-weight:400;color:var(--ink)}
 .go:hover:not(:disabled){background:var(--panel);box-shadow:var(--lift2)}
 .go .art{width:112px;flex:none;display:grid;place-items:center;background:var(--act-soft)}
@@ -153,7 +153,7 @@ dialog h2{font-size:15.5px;margin-bottom:10px;color:var(--act-deep)}
 #stage>button{position:absolute;top:calc(50% - 18px);width:36px;height:36px;border-radius:50%;padding:0 0 2px;font-size:18px} #prev{left:10px} #next{right:10px}
 
 @media(max-width:860px){
-  .home{grid-template-columns:1fr} .go{min-height:64px} .go .art.mosaic{height:auto}
+  .home{grid-template-columns:1fr} .home .go.go.go{grid-column:1} .go{min-height:64px} .go .art.mosaic{height:auto}
   .pair{grid-template-columns:minmax(0,1fr) auto;gap:3px 10px} .pair .path{grid-column:1/-1} .pair .tools{grid-area:1/2}
   .opts{grid-template-columns:1fr;justify-items:start}
   .copy{grid-template-columns:76px minmax(0,1fr) auto} .copy .num{display:none}
@@ -270,7 +270,7 @@ function draw() {
   if (document.activeElement !== $("which"))
     $("which").replaceChildren(...online.map(d => el("option", {value: d.serial, textContent: `${d.model} (${d.serial.slice(-4)})`, selected: d.serial === S.serial})));
   const busy = !!job || down, flow = FLOWS[page];
-  $("title").textContent = flow?.title || {home: "Phone Sync", gallery: "Gallery", duplicates: "Duplicate photos", "duplicate-videos": "Duplicate videos", "similar-photos": "Similar photos"}[page];
+  $("title").textContent = flow?.title || {home: "Phone Sync", gallery: "Gallery", duplicates: "Duplicate photos", "duplicate-videos": "Duplicate videos", "similar-photos": "Similar photos", "similar-videos": "Similar videos"}[page];
   $("back").hidden = page === "home";
   $("history").hidden = page === "gallery";
   $("check").hidden = !flow;
@@ -310,12 +310,13 @@ function art(dir) {
 }
 
 const extra = n => n === 1 ? "1 extra copy" : `${n.toLocaleString()} extra copies`;
+const thing = kind => /videos$/.test(kind) ? "video" : "photo", isLike = kind => kind.startsWith("similar");
 const sets = n => n === 1 ? "1 set" : `${n.toLocaleString()} sets`;
 function dupArt(kind) {
   const d = el("div", {className: "art"});
   d.innerHTML = `<svg viewBox="0 0 190 104" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
     <rect x="72" y="12" width="84" height="60" rx="6" stroke="var(--phone)" fill="var(--panel)" stroke-dasharray="7 7"/>
-    <g stroke="var(--pc)"><rect x="34" y="32" width="84" height="60" rx="6" fill="var(--panel)"/>${kind === "videos" ? '<path d="m68 50 20 12-20 12z"/>' : '<path d="m42 82 20-22 14 14 10-9 22 17"/><circle cx="92" cy="49" r="5"/>'}</g>${kind === "similar" ? '<g stroke="var(--phone)"><circle cx="138" cy="66" r="17" fill="var(--panel)"/><path d="m151 79 13 13"/></g>' : ""}</svg>`;
+    <g stroke="var(--pc)"><rect x="34" y="32" width="84" height="60" rx="6" fill="var(--panel)"/>${thing(kind) === "video" ? '<path d="m68 50 20 12-20 12z"/>' : '<path d="m42 82 20-22 14 14 10-9 22 17"/><circle cx="92" cy="49" r="5"/>'}</g>${isLike(kind) ? '<g stroke="var(--phone)"><circle cx="138" cy="66" r="17" fill="var(--panel)"/><path d="m151 79 13 13"/></g>' : ""}</svg>`;
   return d;
 }
 
@@ -348,7 +349,7 @@ function drawHome(busy, dev) {
       el("div", {className: "home"}, go("to_phone", art("pc"), "Sync PC to Phone", flowLine("to_phone")), go("to_pc", art("phone"), "Sync Phone to PC", flowLine("to_pc")),
         go("gallery", mosaic, "Gallery", count ? `${files(count)} in your paired PC folders.` : "Photos and videos in your paired PC folders."),
 ...Object.entries(DUPS).map(([to, {kind, title, intro}]) => { const d = S.dups[kind].dup; return go(to, dupArt(kind), title,
-          d?.status === "scan" ? "Scanning your " + (kind === "videos" ? "videos." : "photos.") : d?.status !== "done" ? intro : !d.sets ? `No ${title.toLowerCase()} found.` : kind === "similar" ? `${sets(d.sets)} found.` : `${extra(d.extras)} found, ${size(d.extra_size)}.`); })),
+          d?.status === "scan" ? "Scanning your " + thing(kind) + "s." : d?.status !== "done" ? intro : !d.sets ? `No ${title.toLowerCase()} found.` : isLike(kind) ? `${sets(d.sets)} found.` : `${extra(d.extras)} found, ${size(d.extra_size)}.`); })),
       el("div", {className: "lower"},
         el("div", {}, el("div", {className: "head"}, el("h2", {textContent: "Folder pairs"}), el("button", {textContent: "Add pair", disabled: busy || !S.ready, title: S.ready ? "" : "Connect the phone first", onclick: openAdd})),
           ...(S.pairs.length ? S.pairs.map(q => pairRow(q, busy)) : [p("None yet. Connect the phone, then pair a PC folder with a phone folder.")])),
@@ -538,6 +539,8 @@ const DUPS = {
     about: "Looks for videos with exactly the same contents, in the same folder or in different ones, even if the names differ. Nothing is removed until you confirm."},
   "similar-photos": {kind: "similar", title: "Similar photos", intro: "Find photos that look alike, such as resized or compressed copies.",
     about: "Compares the pictures themselves, so it finds copies that were resized, compressed or renamed. The first scan reads every photo and can take several minutes. Later scans are much faster. Nothing is removed until you confirm."},
+  "similar-videos": {kind: "similar_videos", title: "Similar videos", intro: "Find videos that look alike, such as compressed copies.",
+    about: "Compares pictures from six points in each video, so it finds copies that were resized, compressed, converted or renamed. Trimmed copies are not found. The first scan can take several minutes. Later scans are much faster. Nothing is removed until you confirm."},
 }, dupSaved = {};
 const dupKind = () => DUPS[page]?.kind || dupNow;
 let dupNow = "photos", dupes = null, gone = new Set(), dupShow = "all", dupKeep = "best", dupMax = 60, dupLoading = "";
@@ -553,14 +556,14 @@ const sameFolder = g => dirsOf(g).size < g.files.length, apart = g => dirsOf(g).
 const shownDupes = () => (dupes?.groups || []).filter(g => dupShow === "all" || (dupShow === "same" ? sameFolder(g) : apart(g)));
 // The copy to keep: an original-looking name first, then the oldest, then the shortest path.
 function bestCopy(files, rule = "best") {
-  // Similar photos differ in quality, so the one with the most pixels, then the biggest file, comes first.
-  if (dupNow === "similar" && !["old", "new"].includes(rule)) return [...files].sort((a, b) => b.w * b.h - a.w * a.h || b.size - a.size || a.mtime - b.mtime || a.id - b.id)[0];
+  // Similar files differ in quality, so the one with the most pixels, then the biggest file, comes first.
+  if (isLike(dupNow) && !["old", "new"].includes(rule)) return [...files].sort((a, b) => b.w * b.h - a.w * a.h || b.size - a.size || a.mtime - b.mtime || a.id - b.id)[0];
   const old = (a, b) => a.mtime - b.mtime, path = (a, b) => (a.dir + a.name).length - (b.dir + b.name).length;
   return [...files].sort((a, b) => (rule === "best" ? COPYNAME.test(a.name) - COPYNAME.test(b.name) || old(a, b) : rule === "new" ? old(b, a) : old(a, b)) || path(a, b) || a.id - b.id)[0];
 }
 function tickSameFolder() {
   gone.clear();
-  if (dupNow === "similar") return;  // alike is not identical: the user picks
+  if (isLike(dupNow)) return;  // alike is not identical: the user picks
   for (const g of dupes.groups) for (const d of dirsOf(g)) {
     const here = g.files.filter(f => f.dir.toLowerCase() === d), keep = bestCopy(here);
     for (const f of here) if (f !== keep) gone.add(f.id);
@@ -593,7 +596,7 @@ function tickExtras() {
   draw();
 }
 function drawDupes(busy) {
-  const d = S.dup, scanning = d?.status === "scan", kind = dupNow, like = kind === "similar", info = DUPS[page];
+  const d = S.dup, scanning = d?.status === "scan", kind = dupNow, like = isLike(kind), one = thing(kind), info = DUPS[page];
   if (d?.status === "done" && (dupes?.id !== d.id || dupes?.rev !== d.rev)) loadDupes();
   const ready = d?.status === "done" && dupes?.id === d.id && dupes?.rev === d.rev;
   // While scanning, only the counts change; update them without redrawing the controls.
@@ -608,23 +611,23 @@ function drawDupes(busy) {
         e.target.disabled = true;
         try { const r = await api("pc-folder", {}); if (r.path) return act("dup/setup", {kind, add: r.path}); } catch (x) { notice = x.message; lastMain = ""; draw(); }
         e.target.disabled = false;
-      }}), like ? levelPick(off) : null, el("span", {className: "sp"}),
+      }}), kind === "similar" ? levelPick(off) : null, el("span", {className: "sp"}),
       scanning ? el("button", {textContent: "Stop scan", onclick: () => act("dup/stop")})
-        : el("button", {className: d?.status === "done" && (!like || d.level === S.similar_level) ? "" : "main", textContent: d?.status === "done" ? "Scan again" : like ? "Scan for similar photos" : "Scan for duplicates", disabled: busy || !(S.dup_pairs && S.pair_count || S.dup_folders.length), onclick: () => act("dup/scan", {kind})})));
-    if (scanning) return [...out, empty(`Scanning your ${like ? "photos" : kind}`, el("p", {className: "dim num", id: "dupProg"}), el("progress", {id: "dupBar", ariaLabel: "Scan progress"}))];
+        : el("button", {className: d?.status === "done" && (kind !== "similar" || d.level === S.similar_level) ? "" : "main", textContent: d?.status === "done" ? "Scan again" : like ? `Scan for ${info.title.toLowerCase()}` : "Scan for duplicates", disabled: busy || !(S.dup_pairs && S.pair_count || S.dup_folders.length), onclick: () => act("dup/scan", {kind})})));
+    if (scanning) return [...out, empty(`Scanning your ${one}s`, el("p", {className: "dim num", id: "dupProg"}), el("progress", {id: "dupBar", ariaLabel: "Scan progress"}))];
     if (d?.status === "failed") return [...out, el("div", {className: "note bad", textContent: `The scan didn't finish. ${d.error}`})];
     if (!d) return [...out, empty(info.title, p(info.about))];
     if (!ready) return [...out, empty("Loading results")];
     if (d.last) out.push(el("div", {className: "note", role: "status", textContent: `${like ? files(d.last.removed) : extra(d.last.removed)} moved to the Recycle Bin.${d.last.problems ? ` ${files(d.last.problems)} left alone (see History on the Home screen).` : ""}`}));
     if (dupes.skipped_count) out.push(el("details", {className: "note"}, el("summary", {textContent: `${files(dupes.skipped_count)} could not be checked`}), el("div", {className: "names"}, ...dupes.skipped.map(t => el("div", {textContent: t})))));
-    if (d.exact) out.push(el("p", {className: "why dim", style: "margin-bottom:6px", textContent: `${sets(d.exact)} of identical files not shown here. Use Duplicate photos for those.`}));
-    if (!dupes.groups.length) return [...out, empty(like ? `No similar photos ${d.last ? "left" : "found"}` : d.last ? "No duplicates left" : "No duplicates found", p(`${files(d.count)} checked.`))];
+    if (d.exact) out.push(el("p", {className: "why dim", style: "margin-bottom:6px", textContent: `${sets(d.exact)} of identical files not shown here. Use Duplicate ${one}s for those.`}));
+    if (!dupes.groups.length) return [...out, empty(like ? `No similar ${one}s ${d.last ? "left" : "found"}` : d.last ? "No duplicates left" : "No duplicates found", p(`${files(d.count)} checked.`))];
     const list = shownDupes(), all = dupes.groups, dirs = [...new Set(all.flatMap(g => g.files.map(f => f.dir)))].sort((a, b) => a.localeCompare(b));
     const sel = (key, label, value, opts, set) => { const n = el("select", {disabled: busy, onchange: e => { set(e.target.value); draw(); }}, ...opts.map(([v, t]) => el("option", {value: v, textContent: t, selected: v === value}))); n.dataset.k = key; return el("label", {}, label, n); };
     const btn = (key, text, fn) => { const b = el("button", {textContent: text, disabled: busy, onclick: fn}); b.dataset.k = key; return b; };
     out.push(el("div", {className: "tools2"},
       sel("dupShow", "Show", dupShow, [["all", `${like ? "All sets" : "All duplicates"} (${all.length})`], ["same", `In the same folder (${all.filter(sameFolder).length})`], ["apart", `In different folders (${all.filter(apart).length})`]], v => { dupShow = v; dupMax = 60; }),
-      sel("dupKeep", "Keep", dupKeep, [["best", like ? "Best quality" : "Original name, then oldest"], ["old", "Oldest"], ["new", "Newest"], ...dirs.map(x => ["in:" + x, (like ? "Photo in " : "Copy in ") + x])], v => dupKeep = v),
+      sel("dupKeep", "Keep", dupKeep, [["best", like ? "Best quality" : "Original name, then oldest"], ["old", "Oldest"], ["new", "Newest"], ...dirs.map(x => ["in:" + x, (like ? `${one[0].toUpperCase()}${one.slice(1)} in ` : "Copy in ") + x])], v => dupKeep = v),
       btn("dupTick", like ? "Select all others" : "Select extras", tickExtras), btn("dupClear", "Clear selection", () => { for (const g of shownDupes()) for (const f of g.files) gone.delete(f.id); draw(); }),
       el("span", {className: "sp"}), el("span", {className: "dim num", textContent: like ? `${sets(d.sets)}, ${files(d.extras + d.sets)}` : `${extra(d.extras)}, ${size(d.extra_size)}`})));
     for (const g of list.slice(0, dupMax)) out.push(like ? lookCard(g, busy) : dupCard(g, busy));
@@ -633,7 +636,7 @@ function drawDupes(busy) {
     return out;
   });
   if (scanning && $("dupProg")) {
-    $("dupProg").textContent = like && d.total ? (d.matching ? "Matching the pictures." : `Reading ${d.done.toLocaleString()} of ${files(d.total)}.`) : d.total ? `${files(d.count)} found. Comparing ${d.done.toLocaleString()} of ${d.total.toLocaleString()} that could match.${d.total_bytes ? ` Read ${size(d.bytes)} of ${size(d.total_bytes)}.` : ""}` : `${files(d.count)} found so far.`;
+    $("dupProg").textContent = like && d.matching ? "Matching the pictures." : like && d.total ? `${one === "photo" ? "Reading" : d.stage === 1 ? "Checking the length of" : "Reading pictures from"} ${d.done.toLocaleString()} of ${files(d.total)}.` : d.total ? `${files(d.count)} found. Comparing ${d.done.toLocaleString()} of ${d.total.toLocaleString()} that could match.${d.total_bytes ? ` Read ${size(d.bytes)} of ${size(d.total_bytes)}.` : ""}` : `${files(d.count)} found so far.`;
     if (d.total) { $("dupBar").max = d.total_bytes || d.total; $("dupBar").value = d.total_bytes ? d.bytes : d.done; }
   }
 }
@@ -643,11 +646,13 @@ function levelPick(off) {
   n.dataset.k = "simLevel";
   return el("label", {}, "Match", n);
 }
-// Photos in a set can differ, so each one gets its own picture.
+const clock = s => { s = Math.round(s); return `${s >= 3600 ? Math.floor(s / 3600) + ":" + String(Math.floor(s / 60) % 60).padStart(2, "0") : Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+// Files in a set can differ, so each one gets its own picture.
 function lookCard(g, busy) {
+  const one = thing(dupNow), shape = f => `${f.seconds ? clock(f.seconds) + ", " : ""}${f.w} × ${f.h}`;
   const kept = g.files.filter(f => !gone.has(f.id)), best = bestCopy(g.files);
-  const look = n => { shots = g.files.map(f => [f.name, f.size, f.mtime, f.id, `${f.w} × ${f.h}`]); show(n); };
-  return el("div", {className: "look"}, el("div", {className: "sz dim num", textContent: `${g.files.length} similar photos`}), el("div", {className: "pics"}, ...g.files.map((f, n) => {
+  const look = n => { shots = g.files.map(f => [f.name, f.size, f.mtime, f.id, shape(f)]); show(n); };
+  return el("div", {className: "look"}, el("div", {className: "sz dim num", textContent: `${g.files.length} similar ${one}s`}), el("div", {className: "pics"}, ...g.files.map((f, n) => {
     const rm = gone.has(f.id), only = !rm && kept.length === 1;
     const img = el("img", {alt: "", loading: "lazy", decoding: "async", src: `/thumb?s=${dupes.id}&d=${f.id}`});
     img.onerror = () => img.style.visibility = "hidden";
@@ -655,11 +660,11 @@ function lookCard(g, busy) {
     box.dataset.k = "d" + f.id;
     const solo = el("button", {className: "plain", textContent: "Keep only this", disabled: busy || only, onclick: () => { for (const x of g.files) x === f ? gone.delete(x.id) : gone.add(x.id); draw(); }});
     solo.dataset.k = "o" + f.id;
-    return el("div", {className: "pic" + (rm ? " rm" : "")}, el("button", {className: "tile", ariaLabel: `View ${f.name}`, onclick: () => look(n)}, img),
+    return el("div", {className: "pic" + (rm ? " rm" : "")}, el("button", {className: "tile", ariaLabel: `View ${f.name}`, onclick: () => look(n)}, img, one === "video" ? el("span", {className: "play", textContent: "▶"}) : null),
       el("div", {className: "txt"}, el("div", {className: "name file", textContent: f.name, title: f.name}), el("div", {className: "name dim", textContent: f.dir, title: f.dir}),
-        el("div", {className: "dim num"}, `${f.w} × ${f.h}, ${size(f.size)} `, f === best ? el("span", {className: "best", textContent: "Best quality"}) : null),
+        el("div", {className: "dim num"}, `${shape(f)}, ${size(f.size)} `, f === best ? el("span", {className: "best", textContent: "Best quality"}) : null),
         el("div", {className: "dim num", textContent: new Date(f.mtime * 1000).toLocaleDateString([], {dateStyle: "medium"})}),
-        el("div", {className: "do"}, el("label", {title: only ? "One photo is always kept" : "Tick to remove this photo"}, box, rm ? "Remove" : "Keep"), solo)));
+        el("div", {className: "do"}, el("label", {title: only ? `One ${one} is always kept` : `Tick to remove this ${one}`}, box, rm ? "Remove" : "Keep"), solo)));
   })));
 }
 function dupCard(g, busy) {
@@ -684,12 +689,12 @@ const goneFiles = () => (dupes?.groups || []).flatMap(g => g.files.filter(f => g
 function drawDupFoot(sum, busy) {
   const ok = S.dup?.status === "done" && dupes?.id === S.dup.id && dupes?.rev === S.dup.rev, list = ok ? goneFiles() : [];
   $("sync").hidden = true; $("clean").disabled = busy || !list.length;
-  sum.replaceChildren(el("span", {className: list.length ? "num" : "dim num", textContent: list.length ? `${files(list.length)} selected to remove, ${size(list.reduce((n, f) => n + f.size, 0))}` : ok && dupes.groups.length ? dupNow === "similar" ? "No photos selected" : "No copies selected" : ""}));
+  sum.replaceChildren(el("span", {className: list.length ? "num" : "dim num", textContent: list.length ? `${files(list.length)} selected to remove, ${size(list.reduce((n, f) => n + f.size, 0))}` : ok && dupes.groups.length ? isLike(dupNow) ? `No ${thing(dupNow)}s selected` : "No copies selected" : ""}));
 }
 $("clean").onclick = () => {
   const list = goneFiles(), {id, rev} = dupes;
   if (!list.length) return;
-  ask(`Remove ${files(list.length)}?`, [el("p", {textContent: `Move ${dupNow === "similar" ? (list.length === 1 ? "this photo" : "these photos") : list.length === 1 ? "this copy" : "these copies"} (${size(list.reduce((n, f) => n + f.size, 0))}) to the Recycle Bin. ${dupNow === "similar" ? "At least one photo from every set stays, but it may not be identical to the ones removed." : `One copy of every ${dupNow === "videos" ? "video" : "photo"} stays on this PC.`}`}), nameList(list),
+  ask(`Remove ${files(list.length)}?`, [el("p", {textContent: `Move ${isLike(dupNow) ? (list.length === 1 ? "this " + thing(dupNow) : `these ${thing(dupNow)}s`) : list.length === 1 ? "this copy" : "these copies"} (${size(list.reduce((n, f) => n + f.size, 0))}) to the Recycle Bin. ${isLike(dupNow) ? `At least one ${thing(dupNow)} from every set stays, but it may not be identical to the ones removed.` : `One copy of every ${dupNow === "videos" ? "video" : "photo"} stays on this PC.`}`}), nameList(list),
     p("If a removed file is in a paired folder, the next check asks what to do with it on the phone. Nothing is deleted from the phone now.")],
     "Move to Recycle Bin", true, async () => { albums = null; await act("dup/clean", {scan: id, rev, remove: list.map(f => f.id), confirmed: list.length}); });
 };

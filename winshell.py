@@ -129,6 +129,140 @@ class Pictures:
         return number if kind == 18 and 1 <= number <= 8 else 1
 
 
+# Media Foundation names used below.
+MF_VIDEO = "73646976-0000-0010-8000-00aa00389b71"
+MF_NV12 = "3231564e-0000-0010-8000-00aa00389b71"
+MF_MAJOR, MF_SUBTYPE = "48eba18e-f8c9-4687-bf11-0a74c9f96a8f", "f7e34c9a-42e8-4714-b74b-cb29d72c35e5"
+MF_FRAME_SIZE, MF_ROTATION = "1652c33d-d6b2-4012-b834-72030849a37d", "c380465d-2271-428c-9b83-ecea3b4a85c1"
+MF_DURATION, MF_CONVERT = "6c990d33-bb8e-477a-8598-0d5d96fcd88a", "0f81da2c-b537-4672-a8b2-a681b17307a3"
+VIDEO_STREAM, ALL_STREAMS, WHOLE_FILE = 0xFFFFFFFC, 0xFFFFFFFE, 0xFFFFFFFF
+
+
+class Videos(Pictures):
+    """Reads tiny grey samples from videos, using the decoders built into Windows.
+
+    Use from one thread, inside `with`."""
+
+    def __enter__(self):
+        super().__enter__()
+        self.mf, self.rw = ctypes.OleDLL("mfplat"), ctypes.OleDLL("mfreadwrite")
+        self.mf.MFStartup(0x20070, 0)
+        return self
+
+    def __exit__(self, *_):
+        self.mf.MFShutdown()
+        super().__exit__()
+
+    def samples(self, path, side, places, stopped):
+        """Return (width, height, seconds, turn, [side*side grey pixels at each place]).
+
+        places are fractions of the length. turn is an EXIF-style number. Raises OSError if unreadable."""
+        open_ = []
+
+        def new(make, *args):
+            out = c_void_p()
+            make(*args, byref(out))
+            open_.append(out)
+            return out
+
+        def number(item, name, wide=False):
+            value = ctypes.c_uint64() if wide else c_uint()
+            try:
+                call(item, 8 if wide else 7, [c_void_p, c_void_p], guid(name), byref(value))
+            except OSError:
+                return 0
+            return value.value
+
+        def get(owner, index, types, *args):
+            return new(lambda *a: call(owner, index, [*types, c_void_p], *a), *args)
+
+        try:
+            options = c_void_p()
+            self.mf.MFCreateAttributes(byref(options), 1)
+            open_.append(options)
+            call(options, 21, [c_void_p, c_uint], guid(MF_CONVERT), 1)
+            reader = new(self.rw.MFCreateSourceReaderFromURL, c_wchar_p(path), options)
+            call(reader, 4, [c_uint, c_int], ALL_STREAMS, 0)
+            call(reader, 4, [c_uint, c_int], VIDEO_STREAM, 1)
+            native = get(reader, 5, [c_uint, c_uint], VIDEO_STREAM, 0)
+            size, turned = number(native, MF_FRAME_SIZE, True), number(native, MF_ROTATION)
+            w, h = size >> 32, size & 0xFFFFFFFF
+            wanted = new(self.mf.MFCreateMediaType)
+            call(wanted, 24, [c_void_p, c_void_p], guid(MF_MAJOR), guid(MF_VIDEO))
+            call(wanted, 24, [c_void_p, c_void_p], guid(MF_SUBTYPE), guid(MF_NV12))
+            call(reader, 7, [c_uint, c_void_p, c_void_p], VIDEO_STREAM, None, wanted)
+            length = ctypes.create_string_buffer(24)
+            call(reader, 12, [c_uint, c_void_p, c_void_p], WHOLE_FILE, guid(MF_DURATION), length)
+            length = struct.unpack_from("<Q", length.raw, 8)[0]
+            if not (w and h and length):
+                raise OSError("Not a video Windows can read.")
+            frames = [self.frame(reader, int(length * at), w, h, side, stopped) for at in places]
+            return w, h, length / 1e7, {90: 6, 180: 3, 270: 8}.get(turned, 1), frames
+        finally:
+            for item in reversed(open_):
+                release(item)
+
+    def frame(self, reader, at, w, h, side, stopped):
+        """The grey picture shown at a time (in 100 ns steps). Seeking lands early, so read on from there."""
+        call(reader, 8, [c_void_p, c_void_p], ctypes.create_string_buffer(16),
+             ctypes.create_string_buffer(struct.pack("<H6xq8x", 20, at), 24))
+        last = None
+        try:
+            for _ in range(1500):
+                if stopped():
+                    raise OSError("Stopped.")
+                flags, time, sample = c_uint(), ctypes.c_int64(), c_void_p()
+                call(reader, 9, [c_uint, c_uint, c_void_p, c_void_p, c_void_p, c_void_p],
+                     VIDEO_STREAM, 0, None, byref(flags), byref(time), byref(sample))
+                if sample:
+                    if last:
+                        release(last)
+                    last = sample
+                if flags.value & 3 or sample and time.value >= at:  # failed, ended or arrived
+                    break
+            if not last:
+                raise OSError("No picture at this point.")
+            kind = c_void_p()
+            call(reader, 6, [c_uint, c_void_p], VIDEO_STREAM, byref(kind))
+            packed = ctypes.c_uint64()
+            try:
+                call(kind, 8, [c_void_p, c_void_p], guid(MF_FRAME_SIZE), byref(packed))
+            finally:
+                release(kind)
+            return self.shrink(last, packed.value >> 32, packed.value & 0xFFFFFFFF, w, h, side)
+        finally:
+            if last:
+                release(last)
+
+    def shrink(self, sample, full_w, full_h, w, h, side):
+        buffer, data, used = c_void_p(), c_void_p(), c_uint()
+        call(sample, 41, [c_void_p], byref(buffer))
+        open_ = [buffer]
+        try:
+            call(buffer, 3, [c_void_p, c_void_p, c_void_p], byref(data), None, byref(used))
+            try:
+                # NV12 starts with one brightness byte per pixel. Decoders may pad it, so crop to the real size.
+                stride = used.value * 2 // 3 // full_h
+                if stride < full_w:
+                    raise OSError("Unexpected picture layout.")
+                bitmap, scaler = c_void_p(), c_void_p()
+                call(self.factory, 20, [c_uint, c_uint, c_void_p, c_uint, c_uint, c_void_p, c_void_p],
+                     min(w, full_w), min(h, full_h), guid("6fddc324-4e03-4bfe-b185-3d77768dc908"),
+                     stride, stride * min(h, full_h), data, byref(bitmap))
+                open_.append(bitmap)
+            finally:
+                call(buffer, 4, [])
+            call(self.factory, 11, [c_void_p], byref(scaler))
+            open_.append(scaler)
+            call(scaler, 8, [c_void_p, c_uint, c_uint, c_int], bitmap, side, side, 3)
+            raw = ctypes.create_string_buffer(side * side)
+            call(scaler, 7, [c_void_p, c_uint, c_uint, c_void_p], None, side, len(raw), raw)
+            return raw.raw
+        finally:
+            for item in reversed(open_):
+                release(item)
+
+
 def pick_folder(title):
     """Show the Windows folder chooser. Returns "" when cancelled."""
     with Com():

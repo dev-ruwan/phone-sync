@@ -8,6 +8,7 @@ run `python app.py`, or build the exe first (see [Changing the code](#changing-t
   action for a whole folder or a single file, then press Sync.
 - **Gallery** shows the photos, videos and audio in your paired PC folders. It works without the phone.
 - **Similar photos** finds photos that look alike, such as resized or compressed copies.
+- **Similar videos** does the same for videos.
 - **Duplicate photos** and **Duplicate videos** find identical files on this PC and move the extra
   copies to the Recycle Bin.
 
@@ -59,6 +60,14 @@ run `python app.py`, or build the exe first (see [Changing the code](#changing-t
   read new or changed photos. That file can be deleted safely.
 - A copy that was turned, mirrored or cropped a lot is not found. Plain pictures, such as a blank
   page, are not compared. HEIC and raw photos need Windows support for that format.
+
+## Similar videos
+
+- Compares the length, the shape and pictures from six points in each video. It finds resized,
+  compressed, converted and renamed copies. Trimmed or edited copies are not found.
+- Nothing is selected for you. Sound is not compared, so check copies that may have different audio.
+- Results are saved in `data/clips.db`, which can be deleted safely. Videos must be in a format
+  Windows can play.
 
 ## Requirements
 
