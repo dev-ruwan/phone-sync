@@ -36,11 +36,9 @@ STARTUP = os.environ.get("PHONESYNC_STARTUP") or os.path.join(
 SHORTCUT = os.path.join(STARTUP, "Phone Sync.lnk")
 
 
-# Duplicate and similar photos and videos are four separate features, each with its own folders and results.
-DUP_CONFIG = {"photos": ("dup_pairs", "dup_folders"), "videos": ("dup_video_pairs", "dup_video_folders"),
-              "similar": ("similar_pairs", "similar_folders"),
-              "similar_videos": ("similar_video_pairs", "similar_video_folders")}
-
+# Duplicate and similar photos and videos are four separate features, each with its own results.
+# The value is the setting that says whether that scan covers the paired PC folders.
+DUP_CONFIG = {"photos": "dup_pairs", "videos": "dup_video_pairs", "similar": "similar_pairs", "similar_videos": "similar_video_pairs"}
 DUP_NAMES = {"photos": "Duplicate photos", "videos": "Duplicate videos", "similar": "Similar photos",
              "similar_videos": "Similar videos"}
 
@@ -104,18 +102,26 @@ def clean_phone_path(path):
 
 
 def overlaps(a, b):
+    return inside(a, b) or inside(b, a)
+
+
+def inside(a, b):
+    """True if folder a is folder b, or somewhere in it."""
     a, b = (p.lower().replace("\\", "/").rstrip("/") + "/" for p in (a, b))
-    return a.startswith(b) or b.startswith(a)
+    return a.startswith(b)
 
 
 class App:
     def __init__(self):
         os.makedirs(DATA, exist_ok=True)
         self.lock = threading.RLock()
-        self.config = {"pairs": [], "auto_sync": False, "phones": {}, "dup_pairs": True, "dup_folders": [],
-                       "dup_video_pairs": True, "dup_video_folders": [],
-                       "similar_pairs": True, "similar_folders": [], "similar_level": "same",
-                       "similar_video_pairs": True, "similar_video_folders": [], **read_json("config.json", {})}
+        # pc_folders are not paired with a phone. Scans cover them, except those listed in scan_skip for that scan.
+        self.config = {"pairs": [], "auto_sync": False, "phones": {}, "pc_folders": [], "scan_skip": {}, "similar_level": "same",
+                       **dict.fromkeys(DUP_CONFIG.values(), True), **read_json("config.json", {})}
+        for old in ("dup_folders", "dup_video_folders", "similar_folders", "similar_video_folders"):  # once kept per scan
+            for path in self.config.pop(old, []):
+                if path not in self.config["pc_folders"]:
+                    self.config["pc_folders"].append(path)
         self.history = read_json("history.json", [])
         self.store = engine.Store(os.path.join(DATA, "sync.db"))
         self.devices, self.serial, self.space = [], None, None
@@ -124,6 +130,7 @@ class App:
         self.job = None
         self.error = None
         self.cancel = threading.Event()
+        self.missing = set()
         self.dups, self.dup_cancel = dict.fromkeys(DUP_CONFIG), threading.Event()
         self.last_seen = time.time()
 
@@ -150,9 +157,10 @@ class App:
                 "similar_level": self.config["similar_level"],
                 "dups": {kind: {
                     "dup": dup and {k: v for k, v in dup.items() if k not in ("groups", "paths", "skipped", "scanned")},
-                    "dup_pairs": self.config[DUP_CONFIG[kind][0]], "dup_folders": self.config[DUP_CONFIG[kind][1]],
+                    "dup_pairs": self.config[DUP_CONFIG[kind]], "skip": self.config["scan_skip"].get(kind, []),
                 } for kind, dup in self.dups.items()},
                 "pair_count": len(self.config["pairs"]),
+                "pc_folders": [{"path": f, "found": f not in self.missing} for f in self.config["pc_folders"]],
             }
 
     # ---- phone watcher -----------------------------------------------------
@@ -164,6 +172,8 @@ class App:
             except Exception as e:  # the watcher must survive anything ADB does
                 with self.lock:
                     self.devices, self.adb_error = [], str(e) or "ADB is not responding."
+            # Checked here because a disconnected network drive can take seconds to answer.
+            self.missing = {f for f in list(self.config["pc_folders"]) if not os.path.isdir(f)}
             time.sleep(2)
 
     def poll(self):
@@ -337,6 +347,8 @@ class App:
         self.config["pairs"] += [{
             "id": uuid.uuid4().hex, "serial": self.serial, "name": phone.rsplit("/", 1)[1],
             "pc": pc, "phone": phone, "media_only": bool(media_only), "enabled": True} for pc, phone in folders]
+        for path in [f for f in self.config["pc_folders"] if any(inside(f, pc) for pc, _ in folders)]:
+            self.pc_folder_remove(path)
         self.save()
 
     def add_pair(self, pc, phone, media_only):
@@ -436,26 +448,50 @@ class App:
 
     # ---- duplicate photos and videos --------------------------------------------------
 
-    def dup_setup(self, kind, pairs=None, add=None, remove=None, level=None):
-        """Choose where to look: the paired PC folders, other folders, or both."""
+    def pc_folder_add(self, path):
+        """Make a PC folder available to the scans without pairing it with the phone."""
         with self.lock:
-            pairs_key, folders_key = DUP_CONFIG[kind]
-            folders = self.config[folders_key]
-            if add:
-                add = os.path.normpath(str(add))
-                system = [os.environ.get(v) for v in ("SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData")]
-                if not os.path.isabs(add) or not os.path.isdir(add):
-                    raise UserError("Choose a PC folder that exists.")
-                if os.path.dirname(add) == add:
-                    raise UserError("Choose a folder, not a whole drive.")
-                if any(s and overlaps(s, add) for s in system):
-                    raise UserError("Windows and program folders can't be cleaned up. Choose a media folder.")
-                if add.lower() not in (f.lower() for f in folders):
-                    folders.append(add)
-            if remove in folders:
-                folders.remove(remove)
+            path = os.path.normpath(str(path).strip())
+            system = [os.environ.get(v) for v in ("SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData")]
+            if not os.path.isabs(path) or not os.path.isdir(path):
+                raise UserError("Choose a PC folder that exists.")
+            if os.path.dirname(path) == path:
+                raise UserError("Choose a folder, not a whole drive.")
+            if any(s and overlaps(s, path) for s in system):
+                raise UserError("Windows and program folders can't be cleaned up. Choose a media folder.")
+            for pair in self.config["pairs"]:
+                if inside(path, pair["pc"]):
+                    raise UserError(f"That folder is already included, through the folder pair “{pair['name']}”.")
+            for other in self.config["pc_folders"]:
+                if inside(path, other):
+                    raise UserError(f"That folder is already included, through {other}.")
+            self.config["pc_folders"].append(path)
+            self.save()
+
+    def pc_folder(self, path):
+        if path not in self.config["pc_folders"]:
+            raise UserError("That folder is no longer in the list.")
+        return path
+
+    def pc_folder_remove(self, path):
+        with self.lock:
+            self.config["pc_folders"].remove(self.pc_folder(path))
+            for skip in self.config["scan_skip"].values():
+                if path in skip:
+                    skip.remove(path)
+            self.save()
+
+    def dup_setup(self, kind, pairs=None, folder=None, on=True, level=None):
+        """Choose what one scan covers: the paired PC folders and any of the other PC folders."""
+        with self.lock:
+            if folder is not None:
+                skip = self.config["scan_skip"].setdefault(kind, [])
+                if self.pc_folder(folder) in skip:
+                    skip.remove(folder)
+                if not on:
+                    skip.append(folder)
             if pairs is not None:
-                self.config[pairs_key] = bool(pairs)
+                self.config[DUP_CONFIG[kind]] = bool(pairs)
             if level is not None:
                 if level not in similar.LEVELS:
                     raise UserError("Choose how close the photos must be.")
@@ -470,9 +506,8 @@ class App:
             self.need_idle()
             if running := self.dup_scanning():
                 raise UserError(f"Another scan is running ({DUP_NAMES[running].lower()}). Wait for it to finish, or stop it first.")
-            pairs_key, folders_key = DUP_CONFIG[kind]
-            roots = [p["pc"] for p in self.config["pairs"]] if self.config[pairs_key] else []
-            roots += self.config[folders_key]
+            roots = [p["pc"] for p in self.config["pairs"]] if self.config[DUP_CONFIG[kind]] else []
+            roots += [f for f in self.config["pc_folders"] if f not in self.config["scan_skip"].get(kind, [])]
             if not roots:
                 raise UserError("Choose at least one folder to scan.")
             self.dup_cancel = threading.Event()
@@ -768,7 +803,7 @@ class Handler(BaseHTTPRequestHandler):
             case "/api/phone-folder/new":
                 return app.make_phone_folder(d.get("parent", ""), d["name"])
             case "/api/open":
-                os.startfile(app.pair(d["id"])["pc"])
+                os.startfile(app.pc_folder(d["path"]) if "path" in d else app.pair(d["id"])["pc"])
             case "/api/gallery":
                 return {"files": app.media(d["id"])}
             case "/api/open-file":
@@ -777,6 +812,10 @@ class Handler(BaseHTTPRequestHandler):
                     subprocess.Popen(f'explorer /select,"{path}"')
                 else:
                     os.startfile(path)
+            case "/api/folder/add":
+                app.pc_folder_add(d["path"])
+            case "/api/folder/remove":
+                app.pc_folder_remove(d["path"])
             case "/api/dup/setup":
                 app.dup_setup(**d)
             case "/api/dup/scan":

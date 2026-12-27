@@ -51,18 +51,19 @@ body>header select{color:var(--ink)}
 main{overflow:auto;overflow-anchor:none;padding:14px 16px 20px;min-height:0}
 main>*{max-width:1160px;margin-inline:auto}
 
-.home{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px} .home .go{grid-column:span 4} .home .go:nth-child(n+4){grid-column:span 3} .home .go:nth-child(n+4) .art{width:76px} .home .go:nth-child(n+4) .art svg{width:70px}
-.go{display:flex;align-items:stretch;text-align:left;white-space:normal;padding:0;border:0;border-radius:12px;overflow:hidden;box-shadow:var(--lift);min-height:84px;font-weight:400;color:var(--ink)}
+.home{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.go{display:flex;align-items:stretch;text-align:left;white-space:normal;padding:0;border:0;border-radius:12px;overflow:hidden;box-shadow:var(--lift);min-height:96px;font-weight:400;color:var(--ink)}
 .go:hover:not(:disabled){background:var(--panel);box-shadow:var(--lift2)}
 .go .art{width:112px;flex:none;display:grid;place-items:center;background:var(--act-soft)}
 .go .art svg{width:92px;height:51px}
-.go .art.mosaic{grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:1px;place-items:stretch;overflow:hidden;height:84px}
+.go .art.mosaic{grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:1px;place-items:stretch;overflow:hidden;height:100%;min-height:96px}
 .go .art.mosaic img{width:100%;height:100%;object-fit:cover;min-height:0}
 .go .txt{padding:10px 14px;align-self:center;min-width:0} .go strong{display:block;font-size:14.5px;font-weight:600;color:var(--act-deep);margin-bottom:1px}
-.lower{margin-top:16px;display:grid;gap:16px}
+.lower{display:grid;gap:18px} .lower .why{color:var(--dim);font-size:12px;margin:-4px 0 6px}
+.pair.solo{grid-template-columns:minmax(120px,170px) minmax(0,1fr) auto} .pair.solo .own{font-weight:600;overflow-wrap:anywhere}
 .head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .pair{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr) minmax(0,1.2fr) auto;gap:14px;align-items:center;padding:5px 8px 5px 12px;background:var(--panel);border:1px solid var(--line);border-top-width:0}
-.head+.pair{border-top-width:1px;border-radius:10px 10px 0 0} .pair:last-child{border-radius:0 0 10px 10px} .head+.pair:last-child{border-radius:10px}
+.head+.pair,.why+.pair{border-top-width:1px;border-radius:10px 10px 0 0} .pair:last-child{border-radius:0 0 10px 10px} .head+.pair:last-child,.why+.pair:last-child{border-radius:10px}
 .pair label{display:flex;align-items:center;gap:8px;font-weight:600;min-width:0;overflow-wrap:anywhere}
 .path{display:flex;gap:7px;font-size:12px;overflow-wrap:anywhere;min-width:0}
 .path b{flex:none;font-weight:600}
@@ -110,8 +111,7 @@ progress::-webkit-progress-bar{background:var(--act-soft)} progress::-webkit-pro
 .tile .play{position:absolute;right:5px;top:5px;width:20px;height:20px;border-radius:50%;background:#0842a0d9;color:#fff;font-size:8px;display:grid;place-items:center;padding-left:2px}
 
 .where{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 10px 8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
-.where label{display:flex;align-items:center;gap:8px;font-weight:600} .where .in{display:flex;align-items:center;gap:2px;background:var(--tint);border-radius:12px;padding-left:10px;font-size:12px;overflow-wrap:anywhere} .where .sp{flex:1}
-.where .in button{min-height:22px;padding:1px 8px}
+.where label{display:flex;align-items:center;gap:8px;font-weight:600} .where .in{background:var(--tint);border-radius:12px;padding:3px 10px;font-size:12px;font-weight:400;overflow-wrap:anywhere} .where .sp{flex:1}
 .tools2{position:sticky;top:-14px;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:7px 0;background:var(--bg)} .tools2 label{display:flex;align-items:center;gap:6px} .tools2 select{max-width:260px} .tools2 .sp{flex:1}
 .dup{display:grid;grid-template-columns:84px minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:6px;overflow:hidden}
 .dup>.tile{border-radius:0;aspect-ratio:auto;height:100%;min-height:84px;max-height:150px} .dup>.tile img{position:absolute;inset:0}
@@ -153,8 +153,8 @@ dialog h2{font-size:15.5px;margin-bottom:10px;color:var(--act-deep)}
 #stage>button{position:absolute;top:calc(50% - 18px);width:36px;height:36px;border-radius:50%;padding:0 0 2px;font-size:18px} #prev{left:10px} #next{right:10px}
 
 @media(max-width:860px){
-  .home{grid-template-columns:1fr} .home .go.go.go{grid-column:1} .go{min-height:64px} .go .art.mosaic{height:auto}
-  .pair{grid-template-columns:minmax(0,1fr) auto;gap:3px 10px} .pair .path{grid-column:1/-1} .pair .tools{grid-area:1/2}
+  .home{grid-template-columns:1fr} .go{min-height:64px} .go .art.mosaic{min-height:64px}
+  .pair,.pair.solo{grid-template-columns:minmax(0,1fr) auto;gap:3px 10px} .pair .path{grid-column:1/-1} .pair .tools{grid-area:1/2}
   .opts{grid-template-columns:1fr;justify-items:start}
   .copy{grid-template-columns:76px minmax(0,1fr) auto} .copy .num{display:none}
 }
@@ -270,14 +270,14 @@ function draw() {
   if (document.activeElement !== $("which"))
     $("which").replaceChildren(...online.map(d => el("option", {value: d.serial, textContent: `${d.model} (${d.serial.slice(-4)})`, selected: d.serial === S.serial})));
   const busy = !!job || down, flow = FLOWS[page];
-  $("title").textContent = flow?.title || {home: "Phone Sync", gallery: "Gallery", duplicates: "Duplicate photos", "duplicate-videos": "Duplicate videos", "similar-photos": "Similar photos", "similar-videos": "Similar videos"}[page];
+  $("title").textContent = flow?.title || {home: "Phone Sync", gallery: "Gallery", folders: "Folders", settings: "Settings", duplicates: "Duplicate photos", "duplicate-videos": "Duplicate videos", "similar-photos": "Similar photos", "similar-videos": "Similar videos"}[page];
   $("back").hidden = page === "home";
-  $("history").hidden = page === "gallery";
+  $("history").hidden = ["gallery", "folders"].includes(page);
   $("check").hidden = !flow;
   $("check").disabled = busy || !S.ready || !S.pairs.some(p => p.enabled);
   $("which").disabled = busy;
   $("foot").hidden = !flow && !DUPS[page] && !["sync", "clean"].includes(job?.type);
-  if (page === "home") drawHome(busy, dev); else if (flow) drawMain(dev); else if (DUPS[page]) drawDupes(busy);
+  if (page === "home") drawHome(dev); else if (page === "folders") drawFolders(busy); else if (page === "settings") drawSettings(busy); else if (flow) drawMain(dev); else if (DUPS[page]) drawDupes(busy);
   drawFoot(busy);
 }
 function paint(sig, make) {
@@ -320,6 +320,14 @@ function dupArt(kind) {
   return d;
 }
 
+function iconArt(name) {
+  const d = el("div", {className: "art"});
+  d.innerHTML = `<svg viewBox="0 0 190 104" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${name === "folders"
+    ? '<path stroke="var(--phone)" fill="var(--panel)" d="M66 24a6 6 0 0 1 6-6h22l9 10h41a6 6 0 0 1 6 6v36a6 6 0 0 1-6 6H72a6 6 0 0 1-6-6z"/><path stroke="var(--pc)" fill="var(--panel)" d="M40 42a6 6 0 0 1 6-6h22l9 10h41a6 6 0 0 1 6 6v34a6 6 0 0 1-6 6H46a6 6 0 0 1-6-6z"/>'
+    : '<path stroke="var(--pc)" d="M48 26h94M48 52h94M48 78h94"/><g stroke="var(--phone)" fill="var(--panel)"><circle cx="116" cy="26" r="9"/><circle cx="72" cy="52" r="9"/><circle cx="102" cy="78" r="9"/></g>'}</svg>`;
+  return d;
+}
+
 function flowLine(f) {
   if (!S.ready) return "Connect the phone to see what's different.";
   if (S.job?.type === "scan") return "Checking for differences.";
@@ -337,27 +345,57 @@ async function loadAlbums() {
   if (page === "home") draw(); else if (page === "gallery" && !album) drawAlbums();
 }
 
-function drawHome(busy, dev) {
+function drawHome(dev) {
   loadAlbums();
   const covers = (albums || []).flatMap(a => (a.covers || []).map(c => [a.id, c])).slice(0, 6), count = (albums || []).reduce((n, a) => n + (a.count || 0), 0);
-  paint([notice, S.error, S.adb_error, S.ready, dev?.state, S.pairs, S.autostart, S.auto_sync, busy, S.job?.type, plan?.id, covers, count, down, Object.values(S.dups).map(d => [d.dup?.status, d.dup?.extras, d.dup?.sets])], () => {
+  paint([notice, S.error, S.adb_error, S.ready, dev?.state, S.pairs, S.pair_count, S.pc_folders, S.job?.type, plan?.id, covers, count, down, Object.values(S.dups).map(d => [d.dup?.status, d.dup?.extras, d.dup?.sets])], () => {
     const mosaic = el("div", {className: "art mosaic"}, ...covers.map(c => thumb(...c)));
     const go = (to, pic, title, line) => el("button", {className: "go", onclick: () => location.hash = to}, pic, el("span", {className: "txt"}, el("strong", {textContent: title}), el("span", {className: "dim", textContent: line})));
+    const scans = Object.entries(DUPS).map(([to, {kind, title, intro}]) => { const d = S.dups[kind].dup; return go(to, dupArt(kind), title,
+      d?.status === "scan" ? "Scanning your " + thing(kind) + "s." : d?.status !== "done" ? intro : !d.sets ? `No ${title.toLowerCase()} found.` : isLike(kind) ? `${sets(d.sets)} found.` : `${extra(d.extras)} found, ${size(d.extra_size)}.`); });
+    const n = S.pc_folders.length, have = [S.pair_count && (S.pair_count === 1 ? "1 pair" : `${S.pair_count} pairs`), n && (n === 1 ? "1 PC-only folder" : `${n} PC-only folders`)].filter(Boolean).join(", ");
+    return [...errorNote(), el("div", {className: "home"},
+      go("to_phone", art("pc"), "Sync PC to Phone", flowLine("to_phone")), go("to_pc", art("phone"), "Sync Phone to PC", flowLine("to_pc")),
+      go("gallery", mosaic, "Gallery", count ? `${files(count)} in your paired PC folders.` : "Photos and videos in your paired PC folders."), ...scans,
+      go("folders", iconArt("folders"), "Folders", have ? have + "." : "Pair folders with the phone, or add PC folders to scan."),
+      go("settings", iconArt("settings"), "Settings", "Start with Windows, automatic copying and Quit."))];
+  });
+}
+function drawFolders(busy) {
+  const scanning = Object.values(S.dups).some(d => d.dup?.status === "scan");
+  paint([notice, S.error, S.adb_error, S.ready, S.serial, S.pairs, S.pair_count, S.pc_folders, busy, scanning, down], () => {
+    const add = el("button", {textContent: "Add folder", disabled: down, onclick: addPcFolder});
+    add.dataset.k = "addPc";
+    const others = S.pair_count - S.pairs.length;
+    return [...errorNote(), el("div", {className: "lower"},
+      el("div", {}, el("div", {className: "head"}, el("h2", {textContent: "Folder pairs"}), el("button", {textContent: "Add pair", disabled: busy || !S.ready, title: S.ready ? "" : "Connect the phone first", onclick: openAdd})),
+        el("p", {className: "why", textContent: "These sync with the phone and appear in the Gallery. Scans can cover their PC side."}),
+        ...(S.pairs.length ? S.pairs.map(q => pairRow(q, busy)) : [p(S.ready ? "None yet. Press Add pair to choose a PC folder and a phone folder." : "None yet. Connect the phone, then pair a PC folder with a phone folder.")]),
+        others > 0 ? el("p", {className: "why", style: "margin:6px 0 0", textContent: `${others} more ${others === 1 ? "pair belongs" : "pairs belong"} to another phone.`}) : null),
+      el("div", {}, el("div", {className: "head"}, el("h2", {textContent: "PC folders without a phone pair"}), add),
+        el("p", {className: "why", textContent: "Used only by the duplicate and similar scans. They are never copied to the phone. Subfolders are included."}),
+        ...(S.pc_folders.length ? S.pc_folders.map(f => el("div", {className: "pair solo"}, el("div", {className: "own", textContent: f.path.slice(f.path.lastIndexOf("\\") + 1)}),
+          el("div", {className: "path"}, el("b", {className: "pc", textContent: "PC"}), el("span", {textContent: f.path}), f.found ? null : el("span", {className: "bad", textContent: "Not found. Is its drive connected?"})),
+          el("div", {className: "tools"}, el("button", {className: "plain", textContent: "Open", ariaLabel: `Open ${f.path}`, disabled: !f.found, onclick: () => act("open", {path: f.path})}),
+            el("button", {className: "plain", textContent: "Remove", ariaLabel: `Remove ${f.path} from the list`, disabled: scanning || down, onclick: () => ask(`Remove “${f.path.slice(f.path.lastIndexOf("\\") + 1)}” from the list?`,
+              [el("p", {textContent: "Scans will no longer cover it. No files are deleted."})], "Remove folder", false, () => act("folder/remove", {path: f.path}))}))))
+          : [p("None yet. Add a folder to check it for duplicate and similar files.")])))];
+  });
+}
+async function addPcFolder(e) {
+  e.target.disabled = true;
+  try { const r = await api("pc-folder", {}); if (r.path) await act("folder/add", {path: r.path}); }
+  catch (x) { notice = x.message; }
+  lastMain = ""; draw();
+}
+function drawSettings(busy) {
+  paint([notice, S.error, S.autostart, S.auto_sync, busy, down], () => {
     const opt = (k, title, text) => el("label", {className: "opt"}, el("input", {type: "checkbox", checked: S[k], disabled: down, onchange: e => act("settings", {[k]: e.target.checked})}),
       el("span", {}, title, el("br"), el("span", {className: "dim", textContent: text})));
-    return [...errorNote(),
-      el("div", {className: "home"}, go("to_phone", art("pc"), "Sync PC to Phone", flowLine("to_phone")), go("to_pc", art("phone"), "Sync Phone to PC", flowLine("to_pc")),
-        go("gallery", mosaic, "Gallery", count ? `${files(count)} in your paired PC folders.` : "Photos and videos in your paired PC folders."),
-...Object.entries(DUPS).map(([to, {kind, title, intro}]) => { const d = S.dups[kind].dup; return go(to, dupArt(kind), title,
-          d?.status === "scan" ? "Scanning your " + thing(kind) + "s." : d?.status !== "done" ? intro : !d.sets ? `No ${title.toLowerCase()} found.` : isLike(kind) ? `${sets(d.sets)} found.` : `${extra(d.extras)} found, ${size(d.extra_size)}.`); })),
-      el("div", {className: "lower"},
-        el("div", {}, el("div", {className: "head"}, el("h2", {textContent: "Folder pairs"}), el("button", {textContent: "Add pair", disabled: busy || !S.ready, title: S.ready ? "" : "Connect the phone first", onclick: openAdd})),
-          ...(S.pairs.length ? S.pairs.map(q => pairRow(q, busy)) : [p("None yet. Connect the phone, then pair a PC folder with a phone folder.")])),
-        el("div", {}, el("div", {className: "head"}, el("h2", {textContent: "Options"})),
-          el("div", {className: "opts"},
-            opt("autostart", "Start with Windows", "Waits in the background and opens this window when the phone is connected."),
-            opt("auto_sync", "Copy new files automatically", "Copies both ways when the phone is connected. Deletions and conflicts still wait for your answer."),
-            el("button", {className: "plain", textContent: "Quit Phone Sync", disabled: busy, onclick: () => act("quit")}))))];
+    return [...errorNote(), el("div", {className: "opts"},
+      opt("autostart", "Start with Windows", "Waits in the background and opens this window when the phone is connected."),
+      opt("auto_sync", "Copy new files automatically", "Copies both ways when the phone is connected. Deletions and conflicts still wait for your answer."),
+      el("button", {className: "plain", textContent: "Quit Phone Sync", disabled: busy, onclick: () => act("quit")}))];
   });
 }
 function pairRow(q, busy) {
@@ -390,7 +428,7 @@ function drawMain(dev) {
         out.push(empty(page === "to_pc" ? "The PC has everything from the phone" : "The phone has everything from the PC", p(`${files(plan.matched)} match on both.`),
           n ? el("button", {textContent: `Open ${FLOWS[other].title} (${n})`, onclick: () => location.hash = other}) : null));
       }
-    } else if (!S.pairs.some(q => q.enabled)) out.push(empty("All folder pairs are off", p("Turn one on from the Home screen.")));
+    } else if (!S.pairs.some(q => q.enabled)) out.push(empty("All folder pairs are off", p("Turn one on from the Folders page.")));
     else if (!S.job) out.push(empty("Ready to check", p("Press Check again to look for differences.")));
     return out;
   });
@@ -471,7 +509,7 @@ function drawAlbums() {
   $("main").replaceChildren(...(list.length ? [el("div", {className: "albums"}, ...list.map(a => el("button", {className: "album", disabled: !a.count, onclick: () => location.hash = "gallery/" + a.id},
     el("div", {className: "cov" + ((a.covers || []).length < 4 ? " one" : "")}, ...((a.covers || []).length < 4 ? (a.covers || []).slice(0, 1) : a.covers).map(c => thumb(a.id, c))),
     el("div", {className: "txt"}, el("strong", {textContent: a.name}), el("div", {className: a.error ? "bad" : "dim num", textContent: a.error || (a.count ? `${files(a.count)}, ${size(a.size)}` : "No photos or videos")}), el("div", {className: "dim path", textContent: a.pc})))))]
-    : [S && S.pairs.length ? empty("Loading folders") : empty("No paired folders yet", p("Add a folder pair on the Home screen and its photos will appear here."))]));
+    : [S && S.pairs.length ? empty("Loading folders") : empty("No paired folders yet", p("Add a folder pair on the Folders page and its photos will appear here."))]));
 }
 
 async function openAlbum(id) {
@@ -600,25 +638,25 @@ function drawDupes(busy) {
   if (d?.status === "done" && (dupes?.id !== d.id || dupes?.rev !== d.rev)) loadDupes();
   const ready = d?.status === "done" && dupes?.id === d.id && dupes?.rev === d.rev;
   // While scanning, only the counts change; update them without redrawing the controls.
-  paint([notice, S.error, down, busy, d?.status, d?.error, d?.last, ready && [dupes.id, dupes.rev], S.dup_pairs, S.dup_folders, S.similar_level, S.pair_count, [...gone], dupShow, dupKeep, dupMax], () => {
+  paint([notice, S.error, down, busy, d?.status, d?.error, d?.last, ready && [dupes.id, dupes.rev], S.dup_pairs, S.skip, S.pc_folders, S.similar_level, S.pair_count, [...gone], dupShow, dupKeep, dupMax], () => {
     if (down) return [empty("Phone Sync has closed", p("Start it again, then close this window."))];
     const out = notice || S.error ? [el("div", {className: "note bad", role: "alert", textContent: notice || S.error})] : [], off = scanning || busy;
     const box = el("input", {type: "checkbox", checked: S.dup_pairs && S.pair_count > 0, disabled: off || !S.pair_count, onchange: e => act("dup/setup", {kind, pairs: e.target.checked})});
     box.dataset.k = "dupPairs";
     out.push(el("div", {className: "where"}, el("label", {}, box, `Paired PC folders (${S.pair_count})`),
-      ...S.dup_folders.map(f => el("span", {className: "in"}, f, el("button", {className: "plain", textContent: "Remove", ariaLabel: `Stop scanning ${f}`, disabled: off, onclick: () => act("dup/setup", {kind, remove: f})}))),
-      el("button", {textContent: "Add folder", disabled: off, onclick: async e => {
-        e.target.disabled = true;
-        try { const r = await api("pc-folder", {}); if (r.path) return act("dup/setup", {kind, add: r.path}); } catch (x) { notice = x.message; lastMain = ""; draw(); }
-        e.target.disabled = false;
-      }}), kind === "similar" ? levelPick(off) : null, el("span", {className: "sp"}),
+      ...S.pc_folders.map(f => {
+        const c = el("input", {type: "checkbox", checked: !S.skip.includes(f.path), disabled: off, onchange: e => act("dup/setup", {kind, folder: f.path, on: e.target.checked})});
+        c.dataset.k = "in" + f.path;
+        return el("label", {className: "in", title: f.found ? "" : "This folder was not found"}, c, f.path);
+      }),
+      el("button", {textContent: "Add folder", disabled: off, onclick: addPcFolder}), kind === "similar" ? levelPick(off) : null, el("span", {className: "sp"}),
       scanning ? el("button", {textContent: "Stop scan", onclick: () => act("dup/stop")})
-        : el("button", {className: d?.status === "done" && (kind !== "similar" || d.level === S.similar_level) ? "" : "main", textContent: d?.status === "done" ? "Scan again" : like ? `Scan for ${info.title.toLowerCase()}` : "Scan for duplicates", disabled: busy || !(S.dup_pairs && S.pair_count || S.dup_folders.length), onclick: () => act("dup/scan", {kind})})));
+        : el("button", {className: d?.status === "done" && (kind !== "similar" || d.level === S.similar_level) ? "" : "main", textContent: d?.status === "done" ? "Scan again" : like ? `Scan for ${info.title.toLowerCase()}` : "Scan for duplicates", disabled: busy || !(S.dup_pairs && S.pair_count || S.pc_folders.some(f => !S.skip.includes(f.path))), onclick: () => act("dup/scan", {kind})})));
     if (scanning) return [...out, empty(`Scanning your ${one}s`, el("p", {className: "dim num", id: "dupProg"}), el("progress", {id: "dupBar", ariaLabel: "Scan progress"}))];
     if (d?.status === "failed") return [...out, el("div", {className: "note bad", textContent: `The scan didn't finish. ${d.error}`})];
     if (!d) return [...out, empty(info.title, p(info.about))];
     if (!ready) return [...out, empty("Loading results")];
-    if (d.last) out.push(el("div", {className: "note", role: "status", textContent: `${like ? files(d.last.removed) : extra(d.last.removed)} moved to the Recycle Bin.${d.last.problems ? ` ${files(d.last.problems)} left alone (see History on the Home screen).` : ""}`}));
+    if (d.last) out.push(el("div", {className: "note", role: "status", textContent: `${like ? files(d.last.removed) : extra(d.last.removed)} moved to the Recycle Bin.${d.last.problems ? ` ${files(d.last.problems)} left alone (see History).` : ""}`}));
     if (dupes.skipped_count) out.push(el("details", {className: "note"}, el("summary", {textContent: `${files(dupes.skipped_count)} could not be checked`}), el("div", {className: "names"}, ...dupes.skipped.map(t => el("div", {textContent: t})))));
     if (d.exact) out.push(el("p", {className: "why dim", style: "margin-bottom:6px", textContent: `${sets(d.exact)} of identical files not shown here. Use Duplicate ${one}s for those.`}));
     if (!dupes.groups.length) return [...out, empty(like ? `No similar ${one}s ${d.last ? "left" : "found"}` : d.last ? "No duplicates left" : "No duplicates found", p(`${files(d.count)} checked.`))];
@@ -701,7 +739,7 @@ $("clean").onclick = () => {
 
 function route() {
   const [to, id] = location.hash.slice(1).split("/");
-  page = FLOWS[to] || to === "gallery" || DUPS[to] ? to : "home";
+  page = FLOWS[to] || ["gallery", "folders", "settings"].includes(to) || DUPS[to] ? to : "home";
   useDup(dupKind());
   notice = ""; lastMain = ""; watch?.disconnect(); $("main").scrollTop = 0;
   if ($("view").open) $("view").close();

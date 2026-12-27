@@ -11,6 +11,9 @@ run `python app.py`, or build the exe first (see [Changing the code](#changing-t
 - **Similar videos** does the same for videos.
 - **Duplicate photos** and **Duplicate videos** find identical files on this PC and move the extra
   copies to the Recycle Bin.
+- **Folders** holds the folder pairs, and PC-only folders that are never copied to the phone but can
+  be scanned for duplicate and similar files.
+- **Settings** has Start with Windows, automatic copying and Quit.
 
 ## First time
 
@@ -18,7 +21,7 @@ run `python app.py`, or build the exe first (see [Changing the code](#changing-t
    (on Xiaomi/Redmi, tap **MIUI version** or **OS version**).
 2. Search Settings for **USB debugging** and turn it on.
 3. Connect the cable, unlock the phone and tap **Allow**.
-4. In Phone Sync, press **Add pair** and choose a PC folder and a phone folder.
+4. In Phone Sync, open **Folders**, press **Add pair** and choose a PC folder and a phone folder.
    **New folder** creates one on the phone, inside the folder you have open.
    To pair several folders at once, choose a PC folder that contains them, tick **Choose child
    folders**, and choose a phone parent folder. Matching folders are created on the phone.
@@ -40,8 +43,8 @@ run `python app.py`, or build the exe first (see [Changing the code](#changing-t
 
 ## Duplicate photos and videos
 
-- Two separate pages, each with its own folders, scan and results.
-- Scans the paired PC folders, plus any folder you add. Works without the phone.
+- Two separate pages, each with its own scan and results. They work without the phone.
+- Each scan page has ticks for the paired PC folders and for each PC-only folder.
 - Finds files with exactly the same contents, even if the names differ. Resized, edited or
   recompressed versions are different files and are not listed.
 - `.ts` videos are not scanned, because that ending is also used for program code.
