@@ -54,6 +54,9 @@ run `python app.py`, or build the exe first (see [Changing the code](#changing-t
 - A file that the drive's Recycle Bin can't hold is left alone, never deleted permanently.
 - If a removed copy was synced, the next check lists it under "Deleted from the PC" and asks what
   to do on the phone. If its folder pair was never checked, the phone's copy counts as new instead.
+- The keyboard works here and on the similar pages: arrow keys move, **Space** selects or clears a
+  file, **K** keeps only that one, **Enter** views it, **Page Down** goes to the next set and
+  **Delete** opens Clean up. Space and K also work while viewing a file.
 
 ## Similar photos
 
